@@ -23,7 +23,17 @@ try {
     }
     Invoke-Checked $rokit @('--version')
     Invoke-Checked $rokit @('trust', 'rojo-rbx/rojo', 'JohnnyMorganz/StyLua', 'Kampfkarren/selene', 'lune-org/lune')
-    Invoke-Checked $rokit @('install')
+    $ciAuthenticated = $false
+    try {
+        if ($Headless -and $env:GITHUB_ACTIONS -eq 'true' -and $env:ROKIT_CI_GITHUB_TOKEN) {
+            # The job's installation token can read public releases. Rokit's verification endpoint requires a user token.
+            Invoke-Checked $rokit @('authenticate', 'github', '--token', $env:ROKIT_CI_GITHUB_TOKEN, '--skip-verify')
+            $ciAuthenticated = $true
+        }
+        Invoke-Checked $rokit @('install')
+    } finally {
+        if ($ciAuthenticated) { Invoke-Checked $rokit @('authenticate', 'github', '--remove') }
+    }
     Assert-ProjectTools
 
     if (!$Headless) {

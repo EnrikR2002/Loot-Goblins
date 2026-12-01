@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "fingerprint": "f6b25bc1d6a5f5607400c2e966b8d0d97fb8f2909b7118e747e3320da1d9b80a",
+  "fingerprint": "8ba33e6ef27e2303eaffa8bed72891a7f29d0950cf688961742892a84fc015c6",
   "source_baseline": {
     "src/client/Art14/Layouts/Harbor.lua": "3544b0985dfa0c483006f31eaa8e61922e3ae7ef88d25c2cf3c4c9953a3b837b",
     "src/client/Art14/Layouts/Pebble.lua": "4425b142d1f8c64e40958d060adfc835a84d458d3edd69486184a429c095f31c",
@@ -240,7 +240,7 @@
     "docs/design/RAIDS_AND_TRAVERSAL.md": "4d495e1d8b58c1c580f23dd8f41680f049c5c8f3d5da5c5aa4d48a581298439c",
     "docs/design/WORLD_AND_PRESENTATION.md": "da612ab068c8c6b77cf70e20345d67b14dd14c11fa5c410567c2584220856e67",
     "default.project.json": "de92d2ce74bd6c216551d993fc699c704853b497583cb465210935d34ab7ee12",
-    "docs/reports/2026-11-30-factory-0.1.10-migration.md": "13883129257fdfad426b6f3f7cf5a844b7eae6a7d541e80db35b420e496d73a2",
+    "docs/reports/2026-11-30-factory-0.1.10-migration.md": "0aeb593095d56c0757a7d733c79b56cbec2614739109ed191316dd93d2688670",
     "docs/reports/2026-10-30-factory-adoption.md": "a36a9e97e8854e216f5155c777a5055a4bc0155e84fa86abb7be51224e01b33f",
     "docs/reports/2026-10-30-factory-0.1.1-migration.md": "d6432c597f9634e41b1bfeb74708b099a869bdec532e4bbab92950c4a4d6d522",
     "docs/reports/2026-10-27-standin-merge-fixes.md": "c9582d422420a50643561b69472e34b0f95c9a6230817c3573996a0cd9011e8e",
