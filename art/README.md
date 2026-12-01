@@ -1,8 +1,7 @@
 # Loot Goblins art pipeline (V14)
 
 Blender-made art for Loot Goblins, from source to the game, reproducibly. The look itself (target, shapes, colour,
-composition, light) is `docs/ART_DIRECTION.md` ("V14"); what the game does with it is `docs/GAME_DESIGN.md` ("V14: The
-Visual Renaissance"); the evidence is `docs/reports/2026-10-26-v14-visual-renaissance.md`.
+composition, light) is `docs/ART_DIRECTION.md` ("V14"); what the game does with it is in [World and presentation](../docs/design/WORLD_AND_PRESENTATION.md#v14-art-in-the-current-place); the evidence is `docs/reports/2026-10-26-v14-visual-renaissance.md`.
 
 **Status (2026-10-26).** Verified in Studio on one desktop client: Blender authoring, the export, the game building every
 asset from the repository's data (EditableMesh), the three showcases, the V10/V14 compare key, a skiff driven with its

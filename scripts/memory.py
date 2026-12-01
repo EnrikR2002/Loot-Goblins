@@ -8,6 +8,7 @@ from __future__ import annotations
 import argparse
 import hashlib
 import json
+import posixpath
 import re
 import subprocess
 import sys
@@ -167,7 +168,7 @@ def library_outputs(root, check=False):
 
 def snapshot_from_git(cache, revision):
     def content(path):
-        return run(["git", "show", f"{revision}:{path}"], cache)
+        return run(["git", "-c", "core.longpaths=true", "show", f"{revision}:{path}"], cache)
     config = json.loads(content("library.json"))
     baseline = content("rubric/BASE.md")
     paths = run(["git", "ls-tree", "-r", "--name-only", revision], cache).splitlines()
@@ -188,6 +189,8 @@ def project_config(root):
     config = read_json(root / "docs/game-guide/manifest.json")
     if config.get("schema_version") != VERSION or not REPO.fullmatch(config.get("repository", "")) or not REPO.fullmatch(config.get("knowledge_repository", "")):
         raise ValueError("Invalid game guide manifest.")
+    if not isinstance(config.get("export_knowledge_from_cache", True), bool):
+        raise ValueError("export_knowledge_from_cache must be a boolean.")
     return config
 
 
@@ -222,6 +225,15 @@ def source_hashes(root):
     if (root / "default.project.json").exists():
         sources += [root / "default.project.json"]
     return {p.relative_to(root).as_posix(): text_hash(p) for p in sources}
+
+
+def rebase_guide_links(markdown, relative):
+    # Chapters live under docs/ but the exported guide lives at the repository root.
+    return re.sub(
+        r"(\[[^\]\n]+\]\()(?![A-Za-z][A-Za-z0-9+.-]*:|[/#])([^\s)]+)(\))",
+        lambda match: match[1] + posixpath.normpath(posixpath.join(posixpath.dirname(relative), match[2])) + match[3],
+        markdown,
+    )
 
 
 def guide_outputs(root, snapshot=None):
@@ -273,7 +285,8 @@ def guide_outputs(root, snapshot=None):
             fence = "```" + ("json" if relative.endswith(".json") else "lua")
             sections.append((heading, f"<!-- Source: {relative} -->\n\n## {heading}\n\nThese are current source values, not evidence that the balance or platform experience feels good.\n\n{fence}\n{texts[relative]}\n```"))
         else:
-            sections.append((title_of(texts[relative], relative), f"<!-- Source: {relative} -->\n\n{texts[relative]}"))
+            chapter = rebase_guide_links(texts[relative], relative)
+            sections.append((title_of(chapter, relative), f"<!-- Source: {relative} -->\n\n{chapter}"))
     sections.append(("Shared quality checks", "# Shared quality checks\n\nThe checks every SYFER game is held to. The lessons the team has learned across games are not copied here; they are in QUALITY_RUBRIC.md beside this file.\n\n" + snapshot["baseline"].rstrip()))
     history = []
     for path in reports:
@@ -290,9 +303,37 @@ def guide_outputs(root, snapshot=None):
     return {"GAME_GUIDE.md": guide, "QUALITY_RUBRIC.md": rubric, "docs/game-guide/freshness.json": json_text({"schema_version": VERSION, "fingerprint": fingerprint, "source_baseline": actual, "inputs": hashes, "knowledge_revision": snapshot["revision"]})}
 
 
-def export(root, check=False):
+def is_ancestor(repository, older, newer):
+    result = subprocess.run(["git", "merge-base", "--is-ancestor", older, newer], cwd=repository, capture_output=True, text=True)
+    return result.returncode == 0  # 1: not an ancestor; 128: the cache does not have one of them
+
+
+def cached_snapshot(root):
+    """The notebook cache's snapshot for export, or None to keep the committed one.
+
+    The cache is only as new as this computer's last `read`, and a newer snapshot can arrive through Git from another
+    session. Export takes the cache only when its Knowledge revision is the committed snapshot's or a later one, so it
+    never rolls merged lessons back (Factory issue #41). A cache without its Git history (made by hand) is taken as before."""
+    if project_config(root).get("export_knowledge_from_cache") is False:
+        return None  # The public guide uses its reviewed, tracked snapshot.
     snapshot_path = root / ".local/team-memory/snapshot.json"
-    snapshot = read_json(snapshot_path) if not check and snapshot_path.exists() else None
+    if not snapshot_path.exists():
+        return None
+    cached = read_json(snapshot_path)
+    committed_path = root / "docs/team-memory-snapshot.json"
+    committed = read_json(committed_path).get("revision") if committed_path.exists() else None
+    revision = cached.get("revision")
+    repository = root / ".local/team-memory/repository"
+    if not committed or committed == revision or not (repository / ".git").exists():
+        return cached
+    if revision and is_ancestor(repository, committed, revision):
+        return cached
+    print(f"Kept docs/team-memory-snapshot.json at Knowledge {committed[:12]}: this computer's notebook cache is at {str(revision)[:12]}, which is not newer, so exporting it would drop merged lessons. Run ./scripts/memory.ps1 read to refresh the cache.")
+    return None
+
+
+def export(root, check=False):
+    snapshot = None if check else cached_snapshot(root)
     outputs = guide_outputs(root, snapshot)
     if not check and snapshot is not None:
         write(root / "docs/team-memory-snapshot.json", json_text(snapshot))

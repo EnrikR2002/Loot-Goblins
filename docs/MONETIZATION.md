@@ -1,6 +1,6 @@
 # Robux: setting up and testing purchases
 
-Loot Goblins can sell a few things for Robux, but **nothing is on sale yet**. No product exists, no id is in the code, and `SALES_ENABLED` is `false`. Until a teammate does the steps below, no purchase window can open and players see no Robux prices (in Studio, premium items show as "ROBUX: NOT ON SALE" so the team can preview them).
+Loot Goblins can sell a few things for Robux, but **nothing is on sale yet**. The game's product IDs are unset and `SALES_ENABLED` is `false`. Until a teammate does the steps below, no purchase window can open and players see no Robux prices (in Studio, premium items show as "ROBUX: NOT ON SALE" so the team can preview them).
 
 Everything sold for Robux is either **something also earnable with Shinies** (a pet, or since V13 a boat class: Robux is only a shortcut) or **cosmetic only** (since V13 that includes a show pet with no ability at all). No Robux item makes a goblin stronger than what Shinies can buy. There are no random rewards, eggs, loot boxes or trading of any kind.
 
@@ -56,7 +56,7 @@ The server checks the table at start-up and prints a warning for a bad entry (a 
 ## Adding a new Robux item
 
 1. Add the item to `src/shared/Catalog.lua` with `rarity = "premium"` and `premium = "<key>"` (or, for an item also sold for Shinies, just add `premium = "<key>"` to it).
-2. Give it a look (see "Adding content" in `docs/GAME_DESIGN.md`).
+2. Give it a look using the relevant item builders and the [game art direction](ART_DIRECTION.md).
 3. Add `<key> = { kind = "pass", id = nil, grants = { "<itemId>" } }` to `Config.MONETIZATION.PRODUCTS`.
 4. Run the tests (`tests/luau`): they fail if the key is missing, grants something unknown, or an id is not a whole number.
 5. Create the product as above when the team wants it on sale.

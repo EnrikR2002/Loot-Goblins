@@ -12,5 +12,5 @@ try {
     # The game plus its Luau specs; the specs themselves run in Studio (tests/luau/Runner.lua).
     Invoke-Checked (Join-Path $RokitBin 'rojo.exe') @('build', 'test.project.json', '--output', 'build\LootGoblinsTests.rbxlx')
     Invoke-Checked 'git' @('diff', '--check')
-    Write-Host 'Formatting, lint, Rojo builds, and whitespace checks passed. Luau specs and playtesting run in Studio.'
+    Write-Host 'Notebook, formatting, lint, Rojo builds, and whitespace checks passed. Run scripts/spec.ps1 for headless specs and Studio for the complete suite.'
 } finally { Pop-Location }

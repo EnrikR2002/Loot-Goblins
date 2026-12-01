@@ -85,7 +85,8 @@ return function(t)
 		end
 	end)
 
-	t.test("every pet builds, looks unlike every other, and poses through every situation", function()
+	-- Applying the pose relies on Roblox updating BasePart.Position.
+	t.studioTest("every pet builds, looks unlike every other, and poses through every situation", function()
 		local seen = {}
 		local states = {
 			{ speed = 0, chased = false, diving = false },

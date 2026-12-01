@@ -22,7 +22,7 @@ Ethan, Ninety and Enrik share the [Loot Goblins repository](https://github.com/E
 
 ### Checks in this game
 
-- Start with `./scripts/check.ps1` and `./scripts/spec.ps1`. The Studio Edit-mode entry is `print(require(game.ServerStorage.LootGoblinsTests.Runner).run().summary)`. The test mapping lives only in `test.project.json`.
+- Start with `./scripts/check.ps1` and `./scripts/spec.ps1`. The Studio Edit-mode entry is `print(require(game.ServerStorage.LootGoblinsTests.Runner).run().summary)`. The test mapping lives only in `test.project.json`. Four boat and pet model cases use `t.studioTest` in the shared runner because they require Roblox part properties or model bounds.
 - Before opening Studio, check the Studio MCP list and running processes. Reuse this game's window if it is open. Start a visible copy with `./scripts/dev.ps1 -OpenStudio` for AI editing. Check that Rojo is either disconnected or connected to Loot Goblins before Play. Stop Play after verification.
 - Verify a new save or purchases only in an explicitly approved test experience. Studio without API access uses temporary saves and preview items. Real purchases require products created by the experience owner. Keep the human three-player and device checks explicit.
 

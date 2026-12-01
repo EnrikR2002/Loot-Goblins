@@ -279,7 +279,8 @@ return function(t)
 		end
 	end)
 
-	t.test("every pet, look and hat builds, anchored and harmless", function()
+	-- Pet rigs use Model:GetBoundingBox in Roblox.
+	t.studioTest("every pet, look and hat builds, anchored and harmless", function()
 		for petId in pairs(Config.PETS) do
 			for _, item in ipairs(Catalog.items) do
 				local skin = (item.slot == "petskin" and item.pet == petId) and item.id or nil

@@ -5,8 +5,8 @@
 -- Each Specs/<Name>.lua returns function(t), using t.test(name, fn), t.ok(condition, message), t.eq(actual, expected).
 local Runner = {}
 
-function Runner.run()
-	local results = { passed = 0, failed = 0, failures = {}, names = {} }
+function Runner.run(headless)
+	local results = { passed = 0, failed = 0, failures = {}, names = {}, studioOnly = {} }
 	local t = {}
 	function t.ok(condition, message)
 		if not condition then
@@ -36,6 +36,13 @@ function Runner.run()
 		end
 		table.insert(results.names, (ok and "PASS " or "FAIL ") .. name)
 	end
+	function t.studioTest(name, fn)
+		if headless then
+			table.insert(results.studioOnly, name)
+		else
+			t.test(name, fn)
+		end
+	end
 	local specs = script.Parent:WaitForChild("Specs"):GetChildren()
 	table.sort(specs, function(a, b)
 		return a.Name < b.Name
@@ -52,6 +59,13 @@ function Runner.run()
 		end
 	end
 	results.summary = string.format("%d passed, %d failed", results.passed, results.failed)
+	if #results.studioOnly > 0 then
+		results.summary ..= string.format(
+			"; %d Studio-only cases:\n%s",
+			#results.studioOnly,
+			table.concat(results.studioOnly, "\n")
+		)
+	end
 	if #results.failures > 0 then
 		results.summary ..= "\n" .. table.concat(results.failures, "\n")
 	end

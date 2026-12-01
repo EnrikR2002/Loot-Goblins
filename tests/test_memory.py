@@ -112,6 +112,21 @@ class MemoryTests(unittest.TestCase):
         positions = [guide.index(text) for text in ("A playable route game.", "Coins buy cannons.", "Skips across water.", "Human fun is not tested")]
         self.assertEqual(positions, sorted(positions), "overview, then docs/design/ by file name, then appendices")
 
+    def test_export_rebases_chapter_links_to_the_guide_location(self):
+        self.game()
+        memory.write(
+            self.root / "docs/design/flight.md",
+            "# Flight\n[Code](../../src/server/Main.lua#L1) [Design](../GAME_DESIGN.md) "
+            "[Flight](#flight) [Roblox](https://create.roblox.com/docs)\n",
+        )
+
+        memory.export(self.root)
+
+        guide = (self.root / "GAME_GUIDE.md").read_text(encoding="utf-8")
+        self.assertIn("[Code](src/server/Main.lua#L1) [Design](docs/GAME_DESIGN.md)", guide)
+        self.assertIn("[Flight](#flight) [Roblox](https://create.roblox.com/docs)", guide)
+        memory.export(self.root, check=True)
+
     def test_a_description_file_over_its_limit_is_refused_by_name(self):
         self.game()
         memory.write(self.root / "docs/design/siege.md", "# Siege\n" + "Phase notes pile up.\n" * 3000)
@@ -166,6 +181,73 @@ class MemoryTests(unittest.TestCase):
         memory.write(self.root / ".local/team-memory/snapshot.json", memory.json_text(updated))
         memory.export(self.root)
         self.assertIn("Another game learned this", (self.root / "QUALITY_RUBRIC.md").read_text())
+        memory.export(self.root, check=True)
+
+    def cache_history(self):
+        # A real notebook cache with two Knowledge commits, the older one first; returns both revisions.
+        cache = self.root / ".local/team-memory/repository"; cache.mkdir(parents=True)
+        git = ["git", "-c", "user.name=Test", "-c", "user.email=test@example.com", "-c", "commit.gpgsign=false"]
+        memory.run(git + ["init", "-q"], cache)
+        revisions = []
+        for message in ("older", "newer"):
+            memory.run(git + ["commit", "-q", "--allow-empty", "-m", message], cache)
+            revisions.append(memory.run(["git", "rev-parse", "HEAD"], cache).strip())
+        return revisions
+
+    def at(self, revision, later=False):
+        snapshot = copy.deepcopy(self.snapshot); snapshot["revision"] = revision
+        if later:
+            lesson = note(); lesson["id"] = "merged-later-lesson"; lesson["title"] = "A lesson merged later"; lesson["game"] = "Example/OtherGame"
+            snapshot["notes"].append(lesson)
+        return snapshot
+
+    def assert_export_keeps_committed(self, committed, cached):
+        # Factory issue #41: a cache behind the committed snapshot must not roll merged lessons back.
+        memory.write(self.root / "docs/team-memory-snapshot.json", memory.json_text(committed))
+        memory.write(self.root / ".local/team-memory/snapshot.json", memory.json_text(cached))
+        before = (self.root / "docs/team-memory-snapshot.json").read_bytes()
+        memory.export(self.root)
+        self.assertEqual(before, (self.root / "docs/team-memory-snapshot.json").read_bytes())
+        self.assertIn("A lesson merged later", (self.root / "QUALITY_RUBRIC.md").read_text())
+        self.assertEqual(committed["revision"], memory.read_json(self.root / "docs/game-guide/freshness.json")["knowledge_revision"])
+        memory.export(self.root, check=True)
+
+    def test_export_keeps_a_newer_committed_snapshot_over_a_stale_cache(self):
+        self.game(); older, newer = self.cache_history()
+        self.assert_export_keeps_committed(self.at(newer, later=True), self.at(older))
+
+    def test_export_keeps_a_committed_revision_the_cache_never_fetched(self):
+        self.game(); older, _ = self.cache_history()
+        self.assert_export_keeps_committed(self.at("d" * 40, later=True), self.at(older))
+
+    def test_export_takes_a_cache_newer_than_the_committed_snapshot(self):
+        self.game(); older, newer = self.cache_history()
+        memory.write(self.root / "docs/team-memory-snapshot.json", memory.json_text(self.at(older)))
+        memory.write(self.root / ".local/team-memory/snapshot.json", memory.json_text(self.at(newer, later=True)))
+        memory.export(self.root)
+        self.assertEqual(newer, memory.read_json(self.root / "docs/team-memory-snapshot.json")["revision"])
+        self.assertIn("A lesson merged later", (self.root / "QUALITY_RUBRIC.md").read_text())
+        memory.export(self.root, check=True)
+
+    def test_public_export_keeps_reviewed_snapshot_when_private_cache_is_newer(self):
+        self.game()
+        manifest = self.root / "docs/game-guide/manifest.json"
+        config = memory.read_json(manifest)
+        config["export_knowledge_from_cache"] = False
+        memory.write(manifest, memory.json_text(config))
+        older, newer = self.cache_history()
+        committed = self.root / "docs/team-memory-snapshot.json"
+        memory.write(committed, memory.json_text(self.at(older)))
+        before = committed.read_bytes()
+        cache = self.root / ".local/team-memory/snapshot.json"
+        memory.write(cache, memory.json_text(self.at(newer, later=True)))
+        cached = cache.read_bytes()
+
+        memory.rebaseline(self.root)
+
+        self.assertEqual(before, committed.read_bytes())
+        self.assertEqual(cached, cache.read_bytes())
+        self.assertNotIn("A lesson merged later", (self.root / "QUALITY_RUBRIC.md").read_text())
         memory.export(self.root, check=True)
 
     def test_check_is_offline_and_does_not_refresh(self):

@@ -139,7 +139,7 @@ if filter and kept + #studioOnly == 0 then
 	process.exit(2)
 end
 
-local results = shared.require(tests.Runner).run()
+local results = shared.require(tests.Runner).run(true)
 local summary = results.summary
 if #studioOnly > 0 then
 	table.sort(studioOnly)
