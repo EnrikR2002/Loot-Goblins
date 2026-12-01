@@ -93,3 +93,55 @@ function Assert-ProjectTools {
         }
     }
 }
+
+# Runs Lune (the headless specs and measurements) with three guards, because simulations are CPU-heavy and an
+# unbounded fan-out once kept dozens of Lune processes busy on a teammate's computer for hours:
+#   - one at a time: a run refuses to start while another run holds the lock (any SYFER game on this computer) or
+#     while any other lune.exe is running (a stray started by hand), and says which;
+#   - a time limit: past -TimeoutMinutes the run is stopped, with every process it started;
+#   - its cost is reported: one line with the time it took.
+# What it says goes to stderr, so stdout stays Lune's own output (the specs' one-line summary).
+# Never start Lune any other way (Start-Process loops, background shells): a measurement that needs many runs runs
+# them one after another through this, inside one process where it can (a module's own seeds and slices).
+# Like a native command: Lune's stdout comes out of it (when the run ends) and $LASTEXITCODE is Lune's exit code,
+# 124 when stopped by the time limit, 125 when refused because another run is going.
+function Invoke-BoundedLune {
+    param([string[]]$Arguments, [double]$TimeoutMinutes = 20, [scriptblock]$Prepare)
+    $lock = New-Object System.Threading.Mutex($false, 'Local\SyferLune')
+    $held = $false
+    try {
+        try { $held = $lock.WaitOne(0) } catch [System.Threading.AbandonedMutexException] { $held = $true }
+        $strays = @(Get-Process -Name lune -ErrorAction SilentlyContinue)
+        if (!$held -or $strays.Count -gt 0) {
+            $ids = ($strays | ForEach-Object { $_.Id }) -join ', '
+            $which = if ($ids) { "lune.exe: $ids" } else { 'another run holds the lock' }
+            [Console]::Error.WriteLine("Another Lune run is going ($which). Wait for it to finish; only one runs at a time.")
+            $global:LASTEXITCODE = 125
+            return
+        }
+        if ($Prepare) { $null = & $Prepare } # under the lock, so two runs never rebuild the tests place at once
+        $started = Get-Date
+        $quoted = $Arguments | ForEach-Object { if ($_ -match '\s') { '"' + $_ + '"' } else { $_ } }
+        # Stdout goes through a file: a process started this way writes to the console, past a caller's capture.
+        $stdout = [IO.Path]::GetTempFileName()
+        # rokit's lune.exe is a shim that starts the real Lune, so the time limit stops the whole process tree.
+        $process = Start-Process -FilePath (Join-Path $RokitBin 'lune.exe') -ArgumentList $quoted -NoNewWindow -PassThru -RedirectStandardOutput $stdout
+        $null = $process.Handle # Windows PowerShell 5.1 only keeps the exit code of a process whose handle was read
+        if (!$process.WaitForExit([int]($TimeoutMinutes * 60000))) {
+            & taskkill.exe /PID $process.Id /T /F 2>&1 | Out-Null
+            [Console]::Error.WriteLine("Stopped: this Lune run passed its time limit of $TimeoutMinutes minutes.")
+            $code = 124
+        } else {
+            $process.WaitForExit()
+            $code = $process.ExitCode
+        }
+        $took = (Get-Date) - $started
+        Get-Content -LiteralPath $stdout -Encoding UTF8
+        Remove-Item -LiteralPath $stdout -ErrorAction SilentlyContinue
+        [Console]::Error.WriteLine(('[lune] took {0}m {1:00}s, exit {2}' -f [int][math]::Floor($took.TotalMinutes), $took.Seconds, $code))
+        $global:LASTEXITCODE = $code
+    } finally {
+        if ($held) { $lock.ReleaseMutex() }
+        $lock.Dispose()
+    }
+}

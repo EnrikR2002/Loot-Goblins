@@ -3,15 +3,13 @@
   "game_name": "Loot Goblins V14",
   "repository": "EnrikR2002/Loot-Goblins",
   "knowledge_repository": "EnrikR2002/SYFER-Roblox-Knowledge",
-  "reviewed_gameplay_ref": "2c1e944387f92f0ef2f338c56d1ea7767e3e0ea2",
+  "reviewed_gameplay_ref": "574ea053d628da660aaabd51c5b61bc2389d0276",
   "chapters": [
     "docs/GAME_DESIGN.md",
     "docs/ART_DIRECTION.md",
     "docs/MONETIZATION.md"
   ],
   "appendices": [
-    "src/shared/Config.lua",
-    "src/shared/Archipelago.lua",
     "default.project.json"
   ],
   "source_baseline": {
@@ -243,5 +241,6 @@
     "src/shared/Twister.lua": "4adc48a196a61a32c6cff03f3c66308a962f23202c7765423d3e1ea8e4fb8b35",
     "src/shared/Wardrobe.lua": "3decb5be78171523f1ba78829c765d14cae2babf22146ee5fe7ac5bc6ac24279",
     "default.project.json": "de92d2ce74bd6c216551d993fc699c704853b497583cb465210935d34ab7ee12"
-  }
+  },
+  "export_knowledge_from_cache": false
 }

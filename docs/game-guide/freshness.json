@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "fingerprint": "18b22ecf3d53bbeb4e8f1c75d75efb0ced4a5039366aa14818913ba8e941fcff",
+  "fingerprint": "8ba33e6ef27e2303eaffa8bed72891a7f29d0950cf688961742892a84fc015c6",
   "source_baseline": {
     "src/client/Art14/Layouts/Harbor.lua": "3544b0985dfa0c483006f31eaa8e61922e3ae7ef88d25c2cf3c4c9953a3b837b",
     "src/client/Art14/Layouts/Pebble.lua": "4425b142d1f8c64e40958d060adfc835a84d458d3edd69486184a429c095f31c",
@@ -232,12 +232,15 @@
     "default.project.json": "de92d2ce74bd6c216551d993fc699c704853b497583cb465210935d34ab7ee12"
   },
   "inputs": {
-    "docs/GAME_DESIGN.md": "339f31dda14bf104eec4827c762e3e2ebb51ea9c32a88706b336b2c89a9ee714",
+    "docs/GAME_DESIGN.md": "5b279c9ab1f51fa769627bf7715b6bcfb0b20027ae6928e9e660dc2bc49de4db",
     "docs/ART_DIRECTION.md": "89c1946cd156d6b6a01d5b2e103d7429592f35adb7e6badbf2990adb9fd46e50",
-    "docs/MONETIZATION.md": "6d47fc0b7f0784b976f367f225fe28c3a7f384283cd4fd0b78867d1438c5cd00",
-    "src/shared/Config.lua": "45e48e8c5cffc8038c04e78d92b6ca1ebeab124c6cd5363d148d53e41ec4d8be",
-    "src/shared/Archipelago.lua": "956910425a5272c52fa671e6c8d109c6423542682b43032c55fb06ed56e87944",
+    "docs/MONETIZATION.md": "9a10deacd677a01e60800d751963e9a017ff39e6e8cfc345b6c2d6c0791a8c27",
+    "docs/design/GOBLIN_PORT.md": "97c4aa54cbfeb3e62a9df62ba7c6252883668c5f809c1566ac535d65a579ef11",
+    "docs/design/PROGRESSION_AND_PERSISTENCE.md": "aaa0e585db3f6a8e8ff3f2739a54d27665898dc515c1d1c080f0abe2ee74506a",
+    "docs/design/RAIDS_AND_TRAVERSAL.md": "4d495e1d8b58c1c580f23dd8f41680f049c5c8f3d5da5c5aa4d48a581298439c",
+    "docs/design/WORLD_AND_PRESENTATION.md": "da612ab068c8c6b77cf70e20345d67b14dd14c11fa5c410567c2584220856e67",
     "default.project.json": "de92d2ce74bd6c216551d993fc699c704853b497583cb465210935d34ab7ee12",
+    "docs/reports/2026-11-30-factory-0.1.10-migration.md": "0aeb593095d56c0757a7d733c79b56cbec2614739109ed191316dd93d2688670",
     "docs/reports/2026-10-30-factory-adoption.md": "a36a9e97e8854e216f5155c777a5055a4bc0155e84fa86abb7be51224e01b33f",
     "docs/reports/2026-10-30-factory-0.1.1-migration.md": "d6432c597f9634e41b1bfeb74708b099a869bdec532e4bbab92950c4a4d6d522",
     "docs/reports/2026-10-27-standin-merge-fixes.md": "c9582d422420a50643561b69472e34b0f95c9a6230817c3573996a0cd9011e8e",

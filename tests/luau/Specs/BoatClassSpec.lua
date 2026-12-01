@@ -71,7 +71,8 @@ return function(t)
 		end
 	end)
 
-	t.test("every class builds its model on a hull of its size, with a seat for each passenger", function()
+	-- Roblox owns BasePart property behavior used by the hull and model.
+	t.studioTest("every class builds its model on a hull of its size, with a seat for each passenger", function()
 		for _, row in ipairs(Config.BOAT_CLASSES) do
 			local spec = Config.BOAT_TYPES[row.id]
 			local model = Instance.new("Model")
@@ -215,7 +216,8 @@ return function(t)
 		end
 	end)
 
-	t.test(
+	-- This requires Roblox to update BasePart.Position from CFrame.
+	t.studioTest(
 		"V13.2: an anchor snag, a swing and a hook become the right chains, and a swing lets go as a sling",
 		function()
 			local hull = Instance.new("Part")
