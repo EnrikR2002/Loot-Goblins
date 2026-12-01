@@ -30,3 +30,6 @@ jobs:
       - name: Check project
         shell: pwsh
         run: ./scripts/check.ps1
+      - name: Run Luau specs headless
+        shell: pwsh
+        run: ./scripts/spec.ps1

@@ -88,14 +88,47 @@ class MemoryTests(unittest.TestCase):
         memory.write(self.root / "QUALITY_RUBRIC.md", "outdated")
         with self.assertRaises(ValueError): memory.library_outputs(self.root, check=True)
 
-    def test_game_guide_contains_full_history_and_rubric(self):
+    def test_game_guide_holds_the_description_and_checks_and_lists_reports(self):
         self.game()
         memory.write(self.root / "docs/reports/2026-10-12-test.md", "# Historical evidence\n" + "Important detail.\n" * 100)
         memory.export(self.root)
         guide = (self.root / "GAME_GUIDE.md").read_text(encoding="utf-8")
-        self.assertEqual(guide.count("Important detail."), 100)
-        self.assertIn("Test normal routes", guide)
+        self.assertIn("A playable route game.", guide)
         self.assertIn("Human fun is not tested", guide)
+        self.assertIn("CL-08", guide)
+        self.assertIn("- 2026-10-12: [Historical evidence](docs/reports/2026-10-12-test.md)", guide)
+        self.assertNotIn("Important detail.", guide, "a report is listed, not copied in")
+        self.assertNotIn("Test normal routes", guide, "lessons stay in the rubric")
+        self.assertIn("Test normal routes", (self.root / "QUALITY_RUBRIC.md").read_text(encoding="utf-8"))
+        self.assertIn("- [Current game](#current-game)", guide)
+        memory.export(self.root, check=True)
+
+    def test_split_description_is_included_in_order(self):
+        self.game()
+        memory.write(self.root / "docs/design/flight.md", "# Flight\nSkips across water.\n")
+        memory.write(self.root / "docs/design/economy.md", "# Economy\nCoins buy cannons.\n")
+        memory.export(self.root)
+        guide = (self.root / "GAME_GUIDE.md").read_text(encoding="utf-8")
+        positions = [guide.index(text) for text in ("A playable route game.", "Coins buy cannons.", "Skips across water.", "Human fun is not tested")]
+        self.assertEqual(positions, sorted(positions), "overview, then docs/design/ by file name, then appendices")
+
+    def test_a_description_file_over_its_limit_is_refused_by_name(self):
+        self.game()
+        memory.write(self.root / "docs/design/siege.md", "# Siege\n" + "Phase notes pile up.\n" * 3000)
+        with self.assertRaisesRegex(ValueError, r"docs/design/siege\.md is 62 KB \(limit 48\)"): memory.export(self.root)
+        self.assertFalse((self.root / "GAME_GUIDE.md").exists())
+        # The overview has a smaller limit once the description is split.
+        memory.write(self.root / "docs/design/siege.md", "# Siege\nShort.\n")
+        memory.write(self.root / "docs/GAME_DESIGN.md", "# Current game\n" + "Everything in one file.\n" * 1000)
+        with self.assertRaisesRegex(ValueError, r"docs/GAME_DESIGN\.md is 23 KB \(limit 20\)"): memory.export(self.root)
+        # A game can set its own limits in the manifest, where a reviewer sees the change.
+        path = self.root / "docs/game-guide/manifest.json"
+        config = memory.read_json(path); config["limits"] = {"overview_kb": 30, "guide_kb": 10}
+        memory.write(path, memory.json_text(config))
+        with self.assertRaisesRegex(ValueError, r"GAME_GUIDE\.md would be \d+ KB \(limit 10\)"): memory.export(self.root)
+        config["limits"] = {"overview_kb": 30}
+        memory.write(path, memory.json_text(config))
+        memory.export(self.root)
         memory.export(self.root, check=True)
 
     def test_edited_source_requires_review(self):
@@ -132,7 +165,7 @@ class MemoryTests(unittest.TestCase):
         updated["notes"].append(second)
         memory.write(self.root / ".local/team-memory/snapshot.json", memory.json_text(updated))
         memory.export(self.root)
-        self.assertIn("Another game learned this", (self.root / "GAME_GUIDE.md").read_text())
+        self.assertIn("Another game learned this", (self.root / "QUALITY_RUBRIC.md").read_text())
         memory.export(self.root, check=True)
 
     def test_check_is_offline_and_does_not_refresh(self):

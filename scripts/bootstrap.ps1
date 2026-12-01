@@ -22,7 +22,7 @@ try {
         Invoke-Checked (Join-Path $stage 'unpacked\rokit.exe') @('self-install')
     }
     Invoke-Checked $rokit @('--version')
-    Invoke-Checked $rokit @('trust', 'rojo-rbx/rojo', 'JohnnyMorganz/StyLua', 'Kampfkarren/selene')
+    Invoke-Checked $rokit @('trust', 'rojo-rbx/rojo', 'JohnnyMorganz/StyLua', 'Kampfkarren/selene', 'lune-org/lune')
     Invoke-Checked $rokit @('install')
     Assert-ProjectTools
 
