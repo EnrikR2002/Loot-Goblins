@@ -268,7 +268,7 @@ def leftover_memory(project_root):
     """Personal memory and instruction files that would make this computer's agent differ from the team's.
 
     * Claude Code auto-memory for this repository and its worktrees (~/.claude/projects/<slug>*/memory/*.md);
-    * Codex memories, which are global to the computer (~/.codex/memories/**/*.md);
+    * Codex memories, which are global to the computer (~/.codex/memories/ and memories_v2/, every *.md);
     * personal instruction files in the repository (CLAUDE.local.md, AGENTS.override.md).
     """
     found = []
@@ -285,11 +285,12 @@ def leftover_memory(project_root):
         for name in PERSONAL_FILES:
             if (Path(project_root) / name).is_file():
                 found.append(Path(project_root) / name)
-    codex = Path(os.environ.get('CODEX_HOME') or Path.home() / '.codex') / 'memories'
-    try:
-        found.extend(sorted(codex.rglob('*.md')))
-    except OSError:
-        pass
+    codex = Path(os.environ.get('CODEX_HOME') or Path.home() / '.codex')
+    for folder in ('memories', 'memories_v2'):
+        try:
+            found.extend(sorted((codex / folder).rglob('*.md')))
+        except OSError:
+            pass
     return found
 
 
