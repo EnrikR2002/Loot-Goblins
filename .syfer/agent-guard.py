@@ -14,6 +14,9 @@ Most of the time it prints nothing. It adds a short note to the agent's context 
   asks the agent to call the desktop app's usage tool and reads the result. Codex usage
   is read here directly from the local Codex app-server, with no model call;
 * a session starts while `.local/handoff/` holds a recent handoff: it names the newest file;
+* a session starts while this computer still keeps personal memory or instruction files (Claude
+  auto-memory for this repository, Codex memories, CLAUDE.local.md, AGENTS.override.md): team
+  knowledge lives in Git, so the agent asks the human to move what is useful and delete them;
 * the session's context has grown past 200k tokens (then every further 100k): every call
   re-reads the whole context, so the agent should hand off to a fresh session.
 
@@ -27,6 +30,7 @@ import hashlib
 import json
 import os
 import queue
+import re
 import shutil
 import subprocess
 import sys
@@ -255,6 +259,54 @@ def near_line(reading):
                for key, w in (reading or {}).get('windows', {}).items())
 
 
+# ---------------------------------------------------------------- leftover personal memory
+
+PERSONAL_FILES = ('CLAUDE.local.md', 'AGENTS.override.md')
+
+
+def leftover_memory(project_root):
+    """Personal memory and instruction files that would make this computer's agent differ from the team's.
+
+    * Claude Code auto-memory for this repository and its worktrees (~/.claude/projects/<slug>*/memory/*.md);
+    * Codex memories, which are global to the computer (~/.codex/memories/**/*.md);
+    * personal instruction files in the repository (CLAUDE.local.md, AGENTS.override.md).
+    """
+    found = []
+    if project_root:
+        projects = Path(os.environ.get('CLAUDE_CONFIG_DIR') or Path.home() / '.claude') / 'projects'
+        slug = re.sub(r'[^A-Za-z0-9]', '-', str(project_root)).lower()
+        try:
+            for folder in projects.iterdir():
+                name = folder.name.lower()
+                if name == slug or name.startswith(slug + '--'):
+                    found.extend(sorted((folder / 'memory').glob('*.md')))
+        except OSError:
+            pass
+        for name in PERSONAL_FILES:
+            if (Path(project_root) / name).is_file():
+                found.append(Path(project_root) / name)
+    codex = Path(os.environ.get('CODEX_HOME') or Path.home() / '.codex') / 'memories'
+    try:
+        found.extend(sorted(codex.rglob('*.md')))
+    except OSError:
+        pass
+    return found
+
+
+def memory_message(files):
+    places = set()
+    for p in files:
+        folders = [] if p.name in PERSONAL_FILES else [i for i, part in enumerate(p.parts) if part in ('memory', 'memories')]
+        places.add(str(Path(*p.parts[:folders[-1] + 1])) if folders else str(p))
+    places = sorted(places)
+    return (f"SYFER memory check: this computer still keeps {len(files)} personal memory or instruction file(s) "
+            f"outside Git ({'; '.join(places)}). The team keeps all knowledge in Git so every teammate's AI works from "
+            f"the same files, and these copies drift and cost tokens. Before other work, tell the human. With their OK: "
+            f"move anything useful that the repositories lack into the right repository file in this task's PR "
+            f"(FACTORY.md, Every session) and open to-dos into GitHub issues, then delete those files. Codex memories "
+            f"are shared by every project on this computer, so keep the human's non-SYFER notes unless they say otherwise.")
+
+
 # ---------------------------------------------------------------- context size
 
 def context_tokens(transcript_path):
@@ -347,7 +399,8 @@ def save_state(path, state):
 
 # ---------------------------------------------------------------- main logic
 
-def decide(provider, event, state, at, desktop=True, codex_reader=None, statusline_reader=None, context=None, handoff=None):
+def decide(provider, event, state, at, desktop=True, codex_reader=None, statusline_reader=None, context=None, handoff=None,
+           memory=None):
     """Update `state` for one hook event and return the note to add (or None).
 
     `event` is the hook input. Readers are injected for tests.
@@ -417,7 +470,12 @@ def decide(provider, event, state, at, desktop=True, codex_reader=None, statusli
         notes.append(f"SYFER handoff: unfinished work was saved in {handoff}. If the human asks to continue or resume, "
                      f"start from that file. Delete it once its task is finished or abandoned.")
 
-    # 5. Context size: warn at 200k, then every 100k more.
+    # 5. Leftover personal memory files: ask once per session to clear them.
+    if is_prompt and memory and not state.get('memory_told'):
+        state['memory_told'] = True
+        notes.append(memory_message(memory))
+
+    # 6. Context size: warn at 200k, then every 100k more.
     if context:
         warned = state.get('context_warned', 0)
         threshold = CONTEXT_FIRST if not warned else warned + CONTEXT_STEP
@@ -472,6 +530,8 @@ def main(argv):
         statusline_reader=reading_from_statusline_cache if provider == 'claude' else None,
         context=context_tokens(transcript),
         handoff=handoff,
+        memory=leftover_memory(os.environ.get('CLAUDE_PROJECT_DIR') or event.get('cwd') or Path(__file__).resolve().parents[1])
+        if event.get('hook_event_name') == 'UserPromptSubmit' else None,
     )
     save_state(path, state)
     if note:
