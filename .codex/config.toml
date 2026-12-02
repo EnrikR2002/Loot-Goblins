@@ -1,0 +1,25 @@
+# SYFER Factory Core: shared Codex settings for this repository. Codex applies them once the
+# project is trusted. Factory-owned: change them through a Factory migration. Personal settings
+# belong in ~/.codex/config.toml.
+
+# Backstop: compact before a session's context passes this size. The agent guard already asks
+# for a handoff and a fresh session at 200k tokens, because every call re-reads the context.
+model_auto_compact_token_limit = 300000
+
+# Team knowledge lives in the repositories, not in per-person agent memory.
+[memories]
+generate_memories = false
+use_memories = false
+
+# Usage and context guard: .syfer/agent-guard.py (stays silent until something needs action).
+[[hooks.UserPromptSubmit]]
+[[hooks.UserPromptSubmit.hooks]]
+type = "command"
+command = "python .syfer/agent-guard.py codex"
+timeout = 20
+
+[[hooks.PostToolUse]]
+[[hooks.PostToolUse.hooks]]
+type = "command"
+command = "python .syfer/agent-guard.py codex"
+timeout = 20
