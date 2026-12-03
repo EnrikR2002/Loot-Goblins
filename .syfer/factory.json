@@ -1,11 +1,11 @@
 {
     "schemaVersion":  1,
-    "factoryVersion":  "0.1.12",
+    "factoryVersion":  "0.1.14",
     "factoryRepo":  "EnrikR2002/SYFER-Roblox-Factory",
     "knowledgeRepo":  "EnrikR2002/SYFER-Roblox-Knowledge",
-    "factoryCommit":  "bdb0f2eaa30d703fca9b34e0564c32ae8db5ae47",
+    "factoryCommit":  "b876d86f6a706416527a7760daf5e5486d8440a4",
     "createdAt":  null,
-    "lastMigratedAt":  "2026-12-02T20:00:21.7812608Z",
+    "lastMigratedAt":  "2026-12-03T07:48:02.7038365Z",
     "installedItems":  {
 
                        },
