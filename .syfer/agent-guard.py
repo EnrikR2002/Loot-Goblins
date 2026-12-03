@@ -17,8 +17,8 @@ Most of the time it prints nothing. It adds a short note to the agent's context 
 * a session starts while this computer still keeps personal memory or instruction files (Claude
   auto-memory for this repository, Codex memories, CLAUDE.local.md, AGENTS.override.md): team
   knowledge lives in Git, so the agent asks the human to move what is useful and delete them;
-* the session's context has grown past 200k tokens (then every further 100k): every call
-  re-reads the whole context, so the agent should hand off to a fresh session.
+* the session's context has grown past 350k tokens in Claude or 200k in Codex (then every further
+  100k): every call re-reads the whole context, so the agent should hand off to a fresh session.
 
 It never blocks a tool and never fails a turn: on any error it prints nothing and exits 0.
 State (one small JSON file per session) lives in the ignored `.local/agent-guard/`.
@@ -44,7 +44,7 @@ READING_TTL = 10 * 60        # a reading counts as fresh for this long
 NUDGE_EVERY = 10 * 60        # ask for a new reading at most this often
 NUDGE_EVERY_NEAR = 4 * 60    # ... or this often once usage is within 10 points of a line
 CODEX_READ_EVERY = 5 * 60    # Codex: read the app-server at most this often
-CONTEXT_FIRST = 200_000      # first context warning
+CONTEXT_FIRST = {'claude': 350_000, 'codex': 200_000}  # first context warning (games compact Codex at 300k)
 CONTEXT_STEP = 100_000       # then one per this many more tokens
 REMIND_EVERY_CALLS = 5       # above the line: a one-line reminder every N tool calls
 TAIL_BYTES = 512 * 1024      # how much of the transcript to scan for the latest usage
@@ -310,6 +310,22 @@ def memory_message(files):
 
 # ---------------------------------------------------------------- context size
 
+CONTEXT_KEYS = ('input_tokens', 'cache_creation_input_tokens', 'cache_read_input_tokens')
+
+
+def claude_input_tokens(usage):
+    """Input tokens of one Claude API response. With an advisor call the response holds several model calls in
+    usage.iterations, and the top-level counts are the sum of its 'message' calls, so the context is the largest
+    single 'message' call (an 'advisor_message' is the advisor reading the transcript, not this session's context)."""
+    iterations = usage.get('iterations')
+    if isinstance(iterations, list):
+        calls = [sum(item.get(k) or 0 for k in CONTEXT_KEYS) for item in iterations
+                 if isinstance(item, dict) and item.get('type') == 'message']
+        if calls:
+            return max(calls)
+    return sum(usage.get(k) or 0 for k in CONTEXT_KEYS)
+
+
 def context_tokens(transcript_path):
     """Context size: the smallest input of the last three model calls in the session log (ignores one-off spikes)."""
     if not transcript_path:
@@ -336,8 +352,10 @@ def context_tokens(transcript_path):
             continue
         message = entry.get('message')
         if entry.get('type') == 'assistant' and isinstance(message, dict) and isinstance(message.get('usage'), dict):
-            usage = message['usage']
-            total = sum(usage.get(k) or 0 for k in ('input_tokens', 'cache_creation_input_tokens', 'cache_read_input_tokens'))
+            try:
+                total = claude_input_tokens(message['usage'])
+            except (TypeError, ValueError):
+                continue
             if total:
                 totals.append(int(total))
             continue
@@ -476,12 +494,13 @@ def decide(provider, event, state, at, desktop=True, codex_reader=None, statusli
         state['memory_told'] = True
         notes.append(memory_message(memory))
 
-    # 6. Context size: warn at 200k, then every 100k more.
+    # 6. Context size: warn at the provider's first line, then every 100k more.
     if context:
         warned = state.get('context_warned', 0)
-        threshold = CONTEXT_FIRST if not warned else warned + CONTEXT_STEP
+        first = CONTEXT_FIRST[provider]
+        threshold = first if not warned else warned + CONTEXT_STEP
         if context >= threshold:
-            state['context_warned'] = context - (context - CONTEXT_FIRST) % CONTEXT_STEP
+            state['context_warned'] = context - (context - first) % CONTEXT_STEP
             notes.append(context_message(context))
     return ' '.join(notes) if notes else None
 
