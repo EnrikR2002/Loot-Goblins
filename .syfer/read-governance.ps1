@@ -1,7 +1,9 @@
 # Reads approved Markdown from Factory main. No game or Factory working tree is changed.
 $ErrorActionPreference = 'Stop'
 $url = 'https://github.com/EnrikR2002/SYFER-Roblox-Factory.git'
-$directory = Join-Path $env:USERPROFILE '.syfer'
+# %USERPROFILE% on Windows; on Linux (cloud sessions, factory/CLOUD.md) $SYFER_HOME where the environment sets it (a
+# read-only home), else $HOME.
+$directory = Join-Path $(if ($env:USERPROFILE) { $env:USERPROFILE } elseif ($env:SYFER_HOME) { $env:SYFER_HOME } else { $HOME }) '.syfer'
 $cache = Join-Path $directory 'governance.git'
 $ref = 'refs/remotes/origin/main'
 $documents = 'FACTORY.md', 'factory/GAME_WORKFLOW.md'

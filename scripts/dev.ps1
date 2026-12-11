@@ -13,5 +13,5 @@ try {
     Write-Host "Open $place in Studio. Plugins > Rojo > address localhost, port $RojoPort > Connect."
     Write-Host 'Keep this terminal running. Ctrl+C stops Rojo. The prototype world appears in play mode.'
     # Serves the test project so the Luau specs sit in ServerStorage while the AI edits; play builds never include them.
-    Invoke-Checked (Join-Path $RokitBin 'rojo.exe') @('serve', 'test.project.json', '--address', '127.0.0.1', '--port', "$RojoPort")
+    Invoke-Checked (Get-Tool 'rojo') @('serve', 'test.project.json', '--address', '127.0.0.1', '--port', "$RojoPort")
 } finally { Pop-Location }

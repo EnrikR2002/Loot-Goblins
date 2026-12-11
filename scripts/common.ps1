@@ -1,20 +1,26 @@
 $ErrorActionPreference = 'Stop'
 $ProjectRoot = Split-Path -Parent $PSScriptRoot
-$RokitBin = Join-Path $env:USERPROFILE '.rokit\bin'
+# Windows keeps the Rokit tools as rojo.exe under %USERPROFILE%; Linux (cloud sessions, the Factory's factory/CLOUD.md) as
+# rojo under $HOME, or under $SYFER_HOME where the environment sets it (Codex: a read-only home). Scripts name a tool
+# through Get-Tool and build paths with Combine, so both work.
+$OnWindows = $env:OS -eq 'Windows_NT'
+$RokitBin = [IO.Path]::Combine($(if ($OnWindows) { $env:USERPROFILE } elseif ($env:SYFER_HOME) { $env:SYFER_HOME } else { $HOME }), '.rokit', 'bin')
+function Get-Tool([string]$Name) { [IO.Path]::Combine($RokitBin, $(if ($OnWindows) { "$Name.exe" } else { $Name })) }
 # The built, disposable place file. Everything that opens or builds it uses this one path.
-$PlaceFile = Join-Path $ProjectRoot 'build\LootGoblinsTest001.rbxlx'
+$PlaceFile = [IO.Path]::Combine($ProjectRoot, 'build', 'LootGoblinsTest001.rbxlx')
 # Each game gets its own Rojo port so two games can be edited at once. In Studio, type
 # localhost:<this port> into the Rojo plugin (it only auto-detects the default 34872).
 $RojoPort = 34872
 
 # Include newly installed user tools even in a terminal opened before bootstrap.
-foreach ($directory in @($RokitBin) + ([Environment]::GetEnvironmentVariable('Path', 'User') -split ';')) {
-    if ($directory -and $directory -notin ($env:Path -split ';')) {
-        $env:Path = $directory + ';' + $env:Path
+$separator = [IO.Path]::PathSeparator
+foreach ($directory in @($RokitBin) + ("$([Environment]::GetEnvironmentVariable('Path', 'User'))" -split $separator)) {
+    if ($directory -and $directory -notin ($env:PATH -split $separator)) {
+        $env:PATH = $directory + $separator + $env:PATH
     }
 }
 # The Rokit shims must win over unrelated global Roblox tool versions.
-$env:Path = $RokitBin + ';' + $env:Path
+$env:PATH = $RokitBin + $separator + $env:PATH
 
 function Invoke-Checked {
     param([string]$Command, [string[]]$Arguments)
@@ -70,7 +76,7 @@ function Build-Place {
         }
     }
     New-Item -ItemType Directory -Path (Split-Path -Parent $PlaceFile) -Force | Out-Null
-    Invoke-Checked (Join-Path $RokitBin 'rojo.exe') @('build', (Join-Path $ProjectRoot 'default.project.json'), '--output', $PlaceFile)
+    Invoke-Checked (Get-Tool 'rojo') @('build', (Join-Path $ProjectRoot 'default.project.json'), '--output', $PlaceFile)
     [IO.File]::WriteAllText($stamp, "$((Get-Item -LiteralPath $PlaceFile).LastWriteTimeUtc.Ticks)")
 }
 
@@ -83,7 +89,7 @@ function Assert-ProjectTools {
     foreach ($line in Get-Content -LiteralPath (Join-Path $ProjectRoot 'rokit.toml')) {
         if ($line -match '^\s*(\w+)\s*=\s*"[^"@]+@([^"]+)"') {
             $name, $expected = $Matches[1], $Matches[2]
-            $shim = Join-Path $RokitBin ($name + '.exe')
+            $shim = Get-Tool $name
             if (!(Test-Path -LiteralPath $shim)) { throw "Missing $name. Run ./scripts/bootstrap.ps1." }
             $actual = (& $shim --version | Out-String).Trim()
             if ($LASTEXITCODE -ne 0 -or $actual -notmatch ('(?<![\d.])' + [regex]::Escape($expected) + '(?![\d.])')) {
@@ -105,12 +111,27 @@ function Assert-ProjectTools {
 # them one after another through this, inside one process where it can (a module's own seeds and slices).
 # Like a native command: Lune's stdout comes out of it (when the run ends) and $LASTEXITCODE is Lune's exit code,
 # 124 when stopped by the time limit, 125 when refused because another run is going.
+# Stops a process and every process it started (Windows: taskkill /T; elsewhere children first, through pwsh 7's .Parent).
+function Stop-ProcessTree([int]$Id) {
+    if ($OnWindows) { & taskkill.exe /PID $Id /T /F 2>&1 | Out-Null; return }
+    foreach ($child in @(Get-Process | Where-Object { $_.Parent -and $_.Parent.Id -eq $Id })) { Stop-ProcessTree $child.Id }
+    Stop-Process -Id $Id -Force -ErrorAction SilentlyContinue
+}
+
 function Invoke-BoundedLune {
     param([string[]]$Arguments, [double]$TimeoutMinutes = 20, [scriptblock]$Prepare)
-    $lock = New-Object System.Threading.Mutex($false, 'Local\SyferLune')
+    # The lock: on Windows a named mutex; elsewhere a lock file held open in the temp folder, because Codex cloud's
+    # runtime refuses every .NET named mutex (2026-12-10). The system lets go of either when the process ends.
+    $lock = $null
     $held = $false
     try {
-        try { $held = $lock.WaitOne(0) } catch [System.Threading.AbandonedMutexException] { $held = $true }
+        if ($OnWindows) {
+            $lock = New-Object System.Threading.Mutex($false, 'Local\SyferLune')
+            try { $held = $lock.WaitOne(0) } catch [System.Threading.AbandonedMutexException] { $held = $true }
+        } else {
+            $lockFile = [IO.Path]::Combine([IO.Path]::GetTempPath(), 'SyferLune.lock')
+            try { $lock = [IO.File]::Open($lockFile, 'OpenOrCreate', 'ReadWrite', 'None'); $held = $true } catch [IO.IOException] { }
+        }
         $strays = @(Get-Process -Name lune -ErrorAction SilentlyContinue)
         if (!$held -or $strays.Count -gt 0) {
             $ids = ($strays | ForEach-Object { $_.Id }) -join ', '
@@ -125,10 +146,10 @@ function Invoke-BoundedLune {
         # Stdout goes through a file: a process started this way writes to the console, past a caller's capture.
         $stdout = [IO.Path]::GetTempFileName()
         # rokit's lune.exe is a shim that starts the real Lune, so the time limit stops the whole process tree.
-        $process = Start-Process -FilePath (Join-Path $RokitBin 'lune.exe') -ArgumentList $quoted -NoNewWindow -PassThru -RedirectStandardOutput $stdout
+        $process = Start-Process -FilePath (Get-Tool 'lune') -ArgumentList $quoted -NoNewWindow -PassThru -RedirectStandardOutput $stdout
         $null = $process.Handle # Windows PowerShell 5.1 only keeps the exit code of a process whose handle was read
         if (!$process.WaitForExit([int]($TimeoutMinutes * 60000))) {
-            & taskkill.exe /PID $process.Id /T /F 2>&1 | Out-Null
+            Stop-ProcessTree $process.Id
             [Console]::Error.WriteLine("Stopped: this Lune run passed its time limit of $TimeoutMinutes minutes.")
             $code = 124
         } else {
@@ -141,7 +162,9 @@ function Invoke-BoundedLune {
         [Console]::Error.WriteLine(('[lune] took {0}m {1:00}s, exit {2}' -f [int][math]::Floor($took.TotalMinutes), $took.Seconds, $code))
         $global:LASTEXITCODE = $code
     } finally {
-        if ($held) { $lock.ReleaseMutex() }
-        $lock.Dispose()
+        if ($lock) {
+            if ($held -and $OnWindows) { $lock.ReleaseMutex() }
+            $lock.Dispose()
+        }
     }
 }

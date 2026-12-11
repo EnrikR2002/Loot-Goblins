@@ -53,6 +53,8 @@ To try a teammate's changes, the human tells their AI which branch or PR. The AI
 ./scripts/dev.ps1                   # Build/serve without launching another Studio window
 ./scripts/check.ps1                 # Notebook, formatting, lint, both Rojo builds and whitespace
 ./scripts/spec.ps1                  # Luau specs in bounded Lune, with Studio-only cases listed
+./scripts/spec.ps1 -Changed         # Only the specs that load a file changed since origin/main
+./scripts/spec.ps1 -Full            # Every value and seed; run once before merging
 ./scripts/spec.ps1 -Filter SourceSize  # Roblox script-size check
 ./scripts/check.ps1 -Fix            # Format with StyLua AST verification, then check
 ```
