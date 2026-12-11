@@ -10,7 +10,7 @@ Push-Location $ProjectRoot
 try {
     New-Item -ItemType Directory -Path (Split-Path -Parent $testsPlace) -Force | Out-Null
     # Always rebuild: a measurement of a stale place reports on code that no longer exists.
-    $build = { Invoke-Checked (Join-Path $RokitBin 'rojo.exe') @('build', 'test.project.json', '--output', $testsPlace) | Out-Null }
+    $build = { Invoke-Checked (Get-Tool 'rojo') @('build', 'test.project.json', '--output', $testsPlace) | Out-Null }
     $arguments = @('run', (Join-Path $PSScriptRoot 'trial.luau'), $testsPlace, $Module)
     if ($Argument) { $arguments += $Argument }
     $ErrorActionPreference = 'Continue'

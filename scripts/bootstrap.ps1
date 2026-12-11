@@ -2,6 +2,14 @@ param([switch]$Headless)
 . (Join-Path $PSScriptRoot 'common.ps1')
 Push-Location $ProjectRoot
 try {
+    if ($env:OS -ne 'Windows_NT') {
+        # Linux (cloud sessions): the pinned tools come straight from their releases, without Rokit's rate-limited
+        # GitHub API calls (.syfer/cloud/tools.py; the Factory's factory/CLOUD.md). There is no Studio to set up.
+        Invoke-Checked 'python3' @((Join-Path $ProjectRoot '.syfer/cloud/tools.py'), (Join-Path $ProjectRoot 'rokit.toml'))
+        Assert-ProjectTools
+        Write-Host 'Project tools ready. Run ./scripts/check.ps1.'
+        return
+    }
     if (!(Get-Command git -ErrorAction SilentlyContinue)) {
         throw 'Install Git: winget install --id Git.Git --exact. Then open a new terminal and rerun bootstrap.'
     }

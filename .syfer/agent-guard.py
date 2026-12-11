@@ -479,9 +479,14 @@ def decide(provider, event, state, at, desktop=True, codex_reader=None, statusli
                 notes.append(nudge_message('codex', state['codex_error']))
             elif provider == 'claude' and not desktop and not state.get('terminal_reported'):
                 state['terminal_reported'] = True
-                notes.append('SYFER usage guard: no usage reading in this terminal session (set up the statusline capture '
-                             'in factory/delegation/USAGE.md, or ask the human to watch /usage). At 85% five-hour or 95% '
-                             'weekly wrap up and hand off.')
+                if os.environ.get('CLAUDE_CODE_REMOTE') == 'true':
+                    notes.append('SYFER usage guard: cloud session, where no usage reading is available. Keep to the one '
+                                 'task you were given, and push your branch with a handoff in the PR at each milestone '
+                                 '(factory/CLOUD.md).')
+                else:
+                    notes.append('SYFER usage guard: no usage reading in this terminal session (set up the statusline capture '
+                                 'in factory/delegation/USAGE.md, or ask the human to watch /usage). At 85% five-hour or '
+                                 '95% weekly wrap up and hand off.')
 
     # 4. The first prompt of a session learns about the newest unfinished handoff.
     if is_prompt and handoff and not state.get('handoff_told'):

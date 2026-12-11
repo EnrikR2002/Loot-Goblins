@@ -57,6 +57,12 @@ def json_text(value):
     return json.dumps(value, indent=2, ensure_ascii=False) + "\n"
 
 
+def windows_order(path):
+    # Sort paths the way Windows does (case-insensitive, part by part) on every system, so a guide exported on Linux
+    # (cloud sessions) lists reports and sources in the same order as one exported on Windows.
+    return [part.lower() for part in path.parts]
+
+
 def text_hash(path):
     # Git may check out CRLF on Windows and LF in CI. Documentation freshness
     # tracks content, not the workstation's newline convention or UTF-8 BOM.
@@ -126,7 +132,7 @@ def load_library(root):
     config = read_json(root / "library.json")
     baseline = (root / "rubric/BASE.md").read_text(encoding="utf-8")
     notes = []
-    for path in sorted((root / "lessons").glob("*.json")):
+    for path in sorted((root / "lessons").glob("*.json"), key=windows_order):
         note = read_json(path)
         validate_note(note)
         if path.stem != note["id"]:
@@ -221,7 +227,7 @@ def refresh(root):
 
 
 def source_hashes(root):
-    sources = sorted(p for p in (root / "src").rglob("*") if p.is_file() and p.suffix in (".lua", ".luau"))
+    sources = sorted((p for p in (root / "src").rglob("*") if p.is_file() and p.suffix in (".lua", ".luau")), key=windows_order)
     if (root / "default.project.json").exists():
         sources += [root / "default.project.json"]
     return {p.relative_to(root).as_posix(): text_hash(p) for p in sources}
@@ -267,7 +273,7 @@ def guide_outputs(root, snapshot=None):
             too_long.append(f"{relative} is {size:.0f} KB (limit {limit})")
     if too_long:
         raise ValueError("; ".join(too_long) + ". Rewrite it to say what the game is now (what changed and when belongs in docs/reports/), or move a system into its own docs/design/<system>.md. See 'Game documents' in AGENTS.md.")
-    reports = sorted((root / "docs/reports").glob("*.md"), reverse=True)
+    reports = sorted((root / "docs/reports").glob("*.md"), key=windows_order, reverse=True)
     reports = [p for p in reports if p.name != "README.md"]
     rubric = render_rubric(snapshot["baseline"], snapshot["notes"])
     hashes = {relative: text_hash(safe_path(root, relative)) for relative in input_paths}
@@ -373,7 +379,7 @@ def submit(root):
     repo = config["knowledge_repository"]
     existing = {n["id"]: n for n in snapshot["notes"]}
     additions = []
-    for path in sorted((root / "docs/learning").glob("*.json")):
+    for path in sorted((root / "docs/learning").glob("*.json"), key=windows_order):
         note = read_json(path)
         validate_note(note)
         if path.stem != note["id"] or note["game"] != config["repository"]:
