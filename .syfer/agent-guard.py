@@ -8,7 +8,7 @@ prompt and after every tool call:
 
 Most of the time it prints nothing. It adds a short note to the agent's context when:
 
-* a fresh subscription reading is at or above the handoff line (85% of the five-hour
+* a fresh subscription reading is at or above the handoff line (90% of the five-hour
   window or 95% of the weekly window): stop new work, save a handoff, end the turn;
 * no fresh reading exists. Claude Desktop cannot hand its usage to a hook, so the guard
   asks the agent to call the desktop app's usage tool and reads the result. Codex usage
@@ -38,7 +38,7 @@ import threading
 import time
 from pathlib import Path
 
-HANDOFF_PERCENT = {'five_hour': 85.0, 'weekly': 95.0}
+HANDOFF_PERCENT = {'five_hour': 90.0, 'weekly': 95.0}
 WINDOW_NAMES = {'five_hour': 'five-hour', 'weekly': 'weekly'}
 READING_TTL = 10 * 60        # a reading counts as fresh for this long
 NUDGE_EVERY = 10 * 60        # ask for a new reading at most this often
@@ -379,10 +379,10 @@ def stop_message(hits, reading):
 def nudge_message(provider, error=None):
     if provider == 'claude':
         return (f"SYFER usage guard: no usage reading in the last {READING_TTL // 60} minutes. Call {USAGE_TOOL} now "
-                f"(if it is not loaded: ToolSearch `select:{USAGE_TOOL}`); the guard reads its result. At 85% five-hour "
+                f"(if it is not loaded: ToolSearch `select:{USAGE_TOOL}`); the guard reads its result. At 90% five-hour "
                 f"or 95% weekly you must wrap up and hand off.")
     return (f"SYFER usage guard: Codex usage could not be read ({error or 'no reading'}). Check the usage display at "
-            f"each milestone; at 85% five-hour or 95% weekly wrap up and hand off.")
+            f"each milestone; at 90% five-hour or 95% weekly wrap up and hand off.")
 
 
 def context_message(tokens):
@@ -485,7 +485,7 @@ def decide(provider, event, state, at, desktop=True, codex_reader=None, statusli
                                  '(factory/CLOUD.md).')
                 else:
                     notes.append('SYFER usage guard: no usage reading in this terminal session (set up the statusline capture '
-                                 'in factory/delegation/USAGE.md, or ask the human to watch /usage). At 85% five-hour or '
+                                 'in factory/delegation/USAGE.md, or ask the human to watch /usage). At 90% five-hour or '
                                  '95% weekly wrap up and hand off.')
 
     # 4. The first prompt of a session learns about the newest unfinished handoff.
