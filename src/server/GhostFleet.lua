@@ -136,7 +136,8 @@ local function shipBody()
 			Enum.PartType.Cylinder
 		),
 		block("Flag", Vector3.new(0.3, 4, 7), CFrame.new(0, 55, 2), Color3.fromRGB(20, 20, 24), FABRIC, 0),
-		block("FlagSkull", Vector3.new(0.4, 1.8, 1.8), CFrame.new(0, 55, 1.6), BONE, NEON, 0, Enum.PartType.Ball),
+		-- A flat disc through the flag. (A Ball draws as wide as its smallest side: a 0.4 dot, issue #44.)
+		block("FlagSkull", Vector3.new(0.4, 1.8, 1.8), CFrame.new(0, 55, 1.6), BONE, NEON, 0, Enum.PartType.Cylinder),
 		block("LanternBow", Vector3.new(1.8, 1.8, 1.8), CFrame.new(0, 8.4, -30), GHOST, NEON, 0, Enum.PartType.Ball),
 		block("LanternStern", Vector3.new(1.8, 1.8, 1.8), CFrame.new(0, 16, 24), GHOST, NEON, 0, Enum.PartType.Ball),
 	}

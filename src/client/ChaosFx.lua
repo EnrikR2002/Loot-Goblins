@@ -56,6 +56,16 @@ local function part(props)
 	return p
 end
 
+-- An ellipsoid. A Ball part always draws as a round ball as wide as its smallest side (issue #44), so a squashed one is
+-- a block with a sphere mesh, which follows the part's Size, tweens included.
+local function puff(props)
+	local p = part(props)
+	local mesh = Instance.new("SpecialMesh")
+	mesh.MeshType = Enum.MeshType.Sphere
+	mesh.Parent = p
+	return p
+end
+
 local function myPosition()
 	local character = player.Character
 	local root = character and character:FindFirstChild("HumanoidRootPart")
@@ -274,9 +284,8 @@ local function krakenWarn(p)
 	holder.Size = Vector3.new(18, 1, 18)
 	Debris:AddItem(holder, warn + 0.3)
 	-- V13.5: the sea swells into a dome over it before it breaks the surface.
-	local dome = part({
+	local dome = puff({
 		Name = "KrakenSwell",
-		Shape = Enum.PartType.Ball,
 		Size = Vector3.new(4, 2, 4),
 		CFrame = CFrame.new(at),
 		Color = FOAM:Lerp(Color3.fromRGB(80, 170, 220), 0.4),
@@ -851,9 +860,8 @@ end
 
 local function boltWarn(p)
 	warnRing(p.position, 40, p.warn or 2, SPARK)
-	local cloud = part({
+	local cloud = puff({
 		Name = "StormEye",
-		Shape = Enum.PartType.Ball,
 		Size = Vector3.new(30, 12, 30),
 		Color = Color3.fromRGB(40, 44, 60),
 		Material = Enum.Material.SmoothPlastic,
