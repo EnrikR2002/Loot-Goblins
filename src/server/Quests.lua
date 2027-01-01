@@ -254,13 +254,19 @@ function Quests.init(kit)
 		while true do
 			task.wait(30)
 			for _, player in ipairs(Players:GetPlayers()) do
-				local s = Progress.session(player)
-				if s then
-					local before = s.profile.quests.day
-					ensure(s)
-					if s.profile.quests.day ~= before then
-						publish(s)
+				-- One goblin's error must not stop everyone else's new day (this loop never starts again).
+				local ok, why = pcall(function()
+					local s = Progress.session(player)
+					if s then
+						local before = s.profile.quests.day
+						ensure(s)
+						if s.profile.quests.day ~= before then
+							publish(s)
+						end
 					end
+				end)
+				if not ok then
+					warn("[Quests] new day for " .. player.Name .. ": " .. tostring(why))
 				end
 			end
 		end
