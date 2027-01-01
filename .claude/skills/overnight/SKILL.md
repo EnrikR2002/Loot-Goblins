@@ -26,7 +26,7 @@ In Claude, this prints both limits and when they reset. It takes two seconds and
 
 If it prints nothing, set the wake-up 5 hours from now, which is always past the reset, and carry on.
 
-In Codex you can't read the usage. Set one hourly wake-up at the start instead, with the same message: `automations.create` with `thread_mode` `existing_chat`, `timing_mode` `exact_schedule` and `RRULE:FREQ=HOURLY`. Then work until a limit stops you.
+In Codex you can't read the usage: the cloud machine has no login for it, so don't try. Set one wake-up at the start that repeats every 30 minutes, with the same message: `automations.create` with `thread_mode` `existing_chat`, `timing_mode` `exact_schedule` and `RRULE:FREQ=MINUTELY;INTERVAL=30`. A run sometimes comes late or not at all, and then the next one brings you back. Don't stop before a limit: Codex may finish the turn it is in, so do the whole job in one turn and push often.
 
 ## 2. Before they fall asleep
 
@@ -34,7 +34,7 @@ Do these first, so that any problem shows while they are still there.
 
 1. **Read the usage and set the first wake-up**, before anything else. If that fails, say so at once: without it the run ends at the first limit. Then start the job anyway.
 2. **Create a branch and a draft pull request** with the job as a checklist: small items, each with how you will know it works. Pushing now also proves that you can.
-3. **Tell them in a few lines** what you will do, the pull request link, how much usage is left and when you continue after the next reset, and that they can close everything. In Claude, add: if the app just asked them to allow the scheduled task, they must switch this session to Auto mode now, because the next one is set while they sleep. Then carry on in the same turn.
+3. **Tell them in a few lines** what you will do, the pull request link, how much usage is left and when you continue after the next reset (in Codex: about half an hour after it), and that they can close everything. In Claude, add: if the app just asked them to allow the scheduled task, they must switch this session to Auto mode now, because the next one is set while they sleep. Then carry on in the same turn.
 
 ## 3. Work
 
