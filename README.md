@@ -61,3 +61,5 @@ For first-time setup, give your AI the [teammate setup prompt](docs/TEAM_SETUP_P
 The [game design](docs/GAME_DESIGN.md) describes current systems, architecture and known limits. [GAME_GUIDE.md](GAME_GUIDE.md) is a portable export with the team's quality checks and a dated report index. See [shared memory](docs/SHARED_MEMORY.md) for the notebook workflow and [monetization](docs/MONETIZATION.md) for product setup. Robux sales are off.
 
 Tell the AI what to change or what felt wrong. It prepares the PR and gives you a playtest checklist. Share what happened and a screenshot of any red error. When you want a reviewed change merged, tell the AI.
+
+Headless setup and limitations: [cloud tools](docs/CLOUD_TOOLS.md).

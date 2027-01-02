@@ -761,6 +761,7 @@ Ethan's original rubric referenced Roblox's official guidance on [onboarding](ht
 
 One line per dated report, newest first. A report describes the game as it was on that date; the description above is the present.
 
+- 2027-01-01: [Contribution resolved on 2027-01-01](docs/reports/2027-01-01-public-knowledge-export.md)
 - 2026-11-30: [Loot Goblins Factory Core 0.1.10 migration](docs/reports/2026-11-30-factory-0.1.10-migration.md)
 - 2026-10-30: [Factory adoption: Loot Goblins joins SYFER Roblox Factory 0.1.0 — October 30, 2026](docs/reports/2026-10-30-factory-adoption.md)
 - 2026-10-30: [Factory migration: Loot Goblins 0.1.0 to 0.1.1 — October 30, 2026](docs/reports/2026-10-30-factory-0.1.1-migration.md)
